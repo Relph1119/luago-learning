@@ -9,26 +9,26 @@ import (
 func main() {
 	ls := state.New()
 	ls.PushBoolean(true)
-	PrintStack(ls)
+	printStack(ls)
 	ls.PushInteger(10)
-	PrintStack(ls)
+	printStack(ls)
 	ls.PushNil()
-	PrintStack(ls)
+	printStack(ls)
 	ls.PushString("hello")
-	PrintStack(ls)
+	printStack(ls)
 	ls.PushValue(-4)
-	PrintStack(ls)
+	printStack(ls)
 	ls.Replace(3)
-	PrintStack(ls)
+	printStack(ls)
 	ls.SetTop(6)
-	PrintStack(ls)
+	printStack(ls)
 	ls.Remove(-3)
-	PrintStack(ls)
+	printStack(ls)
 	ls.SetTop(-5)
-	PrintStack(ls)
+	printStack(ls)
 }
 
-func PrintStack(ls LuaState) {
+func printStack(ls LuaState) {
 	top := ls.GetTop()
 	for i := 1; i <= top; i++ {
 		t := ls.Type(i)
