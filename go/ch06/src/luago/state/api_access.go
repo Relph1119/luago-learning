@@ -2,7 +2,7 @@ package state
 
 import (
 	"fmt"
-	. "luago/go/ch06/src/luago/api"
+	. "luago/api"
 )
 
 // 把给定Lua类型转换成对应的字符串表示

@@ -2,13 +2,16 @@ package main
 
 import (
 	"fmt"
-	"luago/go/ch02/src/luago/binchunk"
+	"luago/binchunk"
 	"os"
+	"path/filepath"
 )
 
 func main() {
 	if len(os.Args) > 1 {
-		data, err := os.ReadFile(os.Args[1])
+		inputPath := os.Args[1]
+		absPath, err := filepath.Abs(inputPath)
+		data, err := os.ReadFile(absPath)
 		if err != nil {
 			panic(err)
 		}

@@ -1,6 +1,6 @@
 package state
 
-import . "luago/go/ch05/src/luago/api"
+import . "luago/api"
 
 func (self *luaState) Compare(idx1, idx2 int, op CompareOp) bool {
 	if !self.stack.isValid(idx1) || !self.stack.isValid(idx2) {

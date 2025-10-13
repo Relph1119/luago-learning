@@ -1,6 +1,6 @@
 package state
 
-import . "luago/go/ch04/src/luago/api"
+import . "luago/api"
 
 // 用于表示Lua值的luaValue类型
 type luaValue interface{}

@@ -1,5 +1,7 @@
 package vm
 
+import "luago/api"
+
 // 指令编码模式的常量
 const (
 	IABC = iota
@@ -72,55 +74,56 @@ type opcode struct {
 	argCMode byte
 	opMode   byte
 	name     string
+	action   func(i Instruction, vm api.LuaVM) // 存放指令的实现函数
 }
 
 var opcodes = []opcode{
 	/*     T  A    B       C     mode      name */
-	{0, 0, OpArgR, OpArgN, IABC, "MOVE"},
-	{0, 1, OpArgK, OpArgN, IABx, "LOADK"},
-	{0, 1, OpArgN, OpArgN, IABx, "LOADKX"},
-	{0, 1, OpArgU, OpArgU, IABC, "LOADBOOL"},
-	{0, 1, OpArgU, OpArgN, IABC, "LOADNIL"},
-	{0, 1, OpArgU, OpArgN, IABC, "GETUPVAL"},
-	{0, 1, OpArgU, OpArgK, IABC, "GETTABUP"},
-	{0, 1, OpArgR, OpArgK, IABC, "GETTABLE"},
-	{0, 0, OpArgK, OpArgK, IABC, "SETTABUP"},
-	{0, 0, OpArgU, OpArgN, IABC, "SETUPVAL"},
-	{0, 0, OpArgK, OpArgK, IABC, "SETTABLE"},
-	{0, 1, OpArgU, OpArgU, IABC, "NEWTABLE"},
-	{0, 1, OpArgR, OpArgK, IABC, "SELF"},
-	{0, 1, OpArgK, OpArgK, IABC, "ADD"},
-	{0, 1, OpArgK, OpArgK, IABC, "SUB"},
-	{0, 1, OpArgK, OpArgK, IABC, "MUL"},
-	{0, 1, OpArgK, OpArgK, IABC, "MOD"},
-	{0, 1, OpArgK, OpArgK, IABC, "POW"},
-	{0, 1, OpArgK, OpArgK, IABC, "DIV"},
-	{0, 1, OpArgK, OpArgK, IABC, "IDIV"},
-	{0, 1, OpArgK, OpArgK, IABC, "BAND"},
-	{0, 1, OpArgK, OpArgK, IABC, "BOR"},
-	{0, 1, OpArgK, OpArgK, IABC, "BXOR"},
-	{0, 1, OpArgK, OpArgK, IABC, "SHL"},
-	{0, 1, OpArgK, OpArgK, IABC, "SHR"},
-	{0, 1, OpArgR, OpArgN, IABC, "UNM"},
-	{0, 1, OpArgR, OpArgN, IABC, "BNOT"},
-	{0, 1, OpArgR, OpArgN, IABC, "NOT"},
-	{0, 1, OpArgR, OpArgN, IABC, "LEN"},
-	{0, 1, OpArgR, OpArgR, IABC, "CONCAT"},
-	{0, 0, OpArgR, OpArgN, IAsBx, "JMP"},
-	{1, 0, OpArgK, OpArgK, IABC, "EQ"},
-	{1, 0, OpArgK, OpArgK, IABC, "LT"},
-	{1, 0, OpArgK, OpArgK, IABC, "LE"},
-	{1, 0, OpArgN, OpArgU, IABC, "TEST"},
-	{1, 1, OpArgR, OpArgU, IABC, "TESTSET"},
-	{0, 1, OpArgU, OpArgU, IABC, "CALL"},
-	{0, 1, OpArgU, OpArgU, IABC, "TAILCALL"},
-	{0, 0, OpArgU, OpArgN, IABC, "RETURN"},
-	{0, 1, OpArgR, OpArgN, IAsBx, "FORLOOP"},
-	{0, 1, OpArgR, OpArgN, IAsBx, "FORPREP"},
-	{0, 0, OpArgN, OpArgU, IABC, "TFORCALL"},
-	{0, 1, OpArgR, OpArgN, IAsBx, "TFORLOOP"},
-	{0, 0, OpArgU, OpArgU, IABC, "SETLIST"},
-	{0, 1, OpArgU, OpArgN, IABx, "CLOSURE"},
-	{0, 1, OpArgU, OpArgN, IABC, "VARARG"},
-	{0, 0, OpArgU, OpArgU, IAx, "EXTRAARG"},
+	opcode{0, 1, OpArgR, OpArgN, IABC /* */, "MOVE    ", move},     // R(A) := R(B)
+	opcode{0, 1, OpArgK, OpArgN, IABx /* */, "LOADK   ", loadK},    // R(A) := Kst(Bx)
+	opcode{0, 1, OpArgN, OpArgN, IABx /* */, "LOADKX  ", loadKx},   // R(A) := Kst(extra arg)
+	opcode{0, 1, OpArgU, OpArgU, IABC /* */, "LOADBOOL", loadBool}, // R(A) := (bool)B; if (C) pc++
+	opcode{0, 1, OpArgU, OpArgN, IABC /* */, "LOADNIL ", loadNil},  // R(A), R(A+1), ..., R(A+B) := nil
+	opcode{0, 1, OpArgU, OpArgN, IABC /* */, "GETUPVAL", nil},      // R(A) := UpValue[B]
+	opcode{0, 1, OpArgU, OpArgK, IABC /* */, "GETTABUP", nil},      // R(A) := UpValue[B][RK(C)]
+	opcode{0, 1, OpArgR, OpArgK, IABC /* */, "GETTABLE", nil},      // R(A) := R(B)[RK(C)]
+	opcode{0, 0, OpArgK, OpArgK, IABC /* */, "SETTABUP", nil},      // UpValue[A][RK(B)] := RK(C)
+	opcode{0, 0, OpArgU, OpArgN, IABC /* */, "SETUPVAL", nil},      // UpValue[B] := R(A)
+	opcode{0, 0, OpArgK, OpArgK, IABC /* */, "SETTABLE", nil},      // R(A)[RK(B)] := RK(C)
+	opcode{0, 1, OpArgU, OpArgU, IABC /* */, "NEWTABLE", nil},      // R(A) := {} (size = B,C)
+	opcode{0, 1, OpArgR, OpArgK, IABC /* */, "SELF    ", nil},      // R(A+1) := R(B); R(A) := R(B)[RK(C)]
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "ADD     ", add},      // R(A) := RK(B) + RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "SUB     ", sub},      // R(A) := RK(B) - RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "MUL     ", mul},      // R(A) := RK(B) * RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "MOD     ", mod},      // R(A) := RK(B) % RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "POW     ", pow},      // R(A) := RK(B) ^ RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "DIV     ", div},      // R(A) := RK(B) / RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "IDIV    ", idiv},     // R(A) := RK(B) // RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "BAND    ", band},     // R(A) := RK(B) & RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "BOR     ", bor},      // R(A) := RK(B) | RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "BXOR    ", bxor},     // R(A) := RK(B) ~ RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "SHL     ", shl},      // R(A) := RK(B) << RK(C)
+	opcode{0, 1, OpArgK, OpArgK, IABC /* */, "SHR     ", shr},      // R(A) := RK(B) >> RK(C)
+	opcode{0, 1, OpArgR, OpArgN, IABC /* */, "UNM     ", unm},      // R(A) := -R(B)
+	opcode{0, 1, OpArgR, OpArgN, IABC /* */, "BNOT    ", bnot},     // R(A) := ~R(B)
+	opcode{0, 1, OpArgR, OpArgN, IABC /* */, "NOT     ", not},      // R(A) := not R(B)
+	opcode{0, 1, OpArgR, OpArgN, IABC /* */, "LEN     ", length},   // R(A) := length of R(B)
+	opcode{0, 1, OpArgR, OpArgR, IABC /* */, "CONCAT  ", concat},   // R(A) := R(B).. ... ..R(C)
+	opcode{0, 0, OpArgR, OpArgN, IAsBx /**/, "JMP     ", jmp},      // pc+=sBx; if (A) close all upvalues >= R(A - 1)
+	opcode{1, 0, OpArgK, OpArgK, IABC /* */, "EQ      ", eq},       // if ((RK(B) == RK(C)) ~= A) then pc++
+	opcode{1, 0, OpArgK, OpArgK, IABC /* */, "LT      ", lt},       // if ((RK(B) <  RK(C)) ~= A) then pc++
+	opcode{1, 0, OpArgK, OpArgK, IABC /* */, "LE      ", le},       // if ((RK(B) <= RK(C)) ~= A) then pc++
+	opcode{1, 0, OpArgN, OpArgU, IABC /* */, "TEST    ", test},     // if not (R(A) <=> C) then pc++
+	opcode{1, 1, OpArgR, OpArgU, IABC /* */, "TESTSET ", testSet},  // if (R(B) <=> C) then R(A) := R(B) else pc++
+	opcode{0, 1, OpArgU, OpArgU, IABC /* */, "CALL    ", nil},      // R(A), ... ,R(A+C-2) := R(A)(R(A+1), ... ,R(A+B-1))
+	opcode{0, 1, OpArgU, OpArgU, IABC /* */, "TAILCALL", nil},      // return R(A)(R(A+1), ... ,R(A+B-1))
+	opcode{0, 0, OpArgU, OpArgN, IABC /* */, "RETURN  ", nil},      // return R(A), ... ,R(A+B-2)
+	opcode{0, 1, OpArgR, OpArgN, IAsBx /**/, "FORLOOP ", forLoop},  // R(A)+=R(A+2); if R(A) <?= R(A+1) then { pc+=sBx; R(A+3)=R(A) }
+	opcode{0, 1, OpArgR, OpArgN, IAsBx /**/, "FORPREP ", forPrep},  // R(A)-=R(A+2); pc+=sBx
+	opcode{0, 0, OpArgN, OpArgU, IABC /* */, "TFORCALL", nil},      // R(A+3), ... ,R(A+2+C) := R(A)(R(A+1), R(A+2));
+	opcode{0, 1, OpArgR, OpArgN, IAsBx /**/, "TFORLOOP", nil},      // if R(A+1) ~= nil then { R(A)=R(A+1); pc += sBx }
+	opcode{0, 0, OpArgU, OpArgU, IABC /* */, "SETLIST ", nil},      // R(A)[(C-1)*FPF+i] := R(A+i), 1 <= i <= B
+	opcode{0, 1, OpArgU, OpArgN, IABx /* */, "CLOSURE ", nil},      // R(A) := closure(KPROTO[Bx])
+	opcode{0, 1, OpArgU, OpArgN, IABC /* */, "VARARG  ", nil},      // R(A), R(A+1), ..., R(A+B-2) = vararg
+	opcode{0, 0, OpArgU, OpArgU, IAx /*  */, "EXTRAARG", nil},      // extra (larger) argument for previous opcode
 }

@@ -1,8 +1,8 @@
 package state
 
 import (
-	. "luago/go/ch06/src/luago/api"
-	"luago/go/ch06/src/luago/number"
+	. "luago/api"
+	"luago/number"
 )
 
 // 用于表示Lua值的luaValue类型

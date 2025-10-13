@@ -1,8 +1,8 @@
 package state
 
 import (
-	. "luago/go/ch06/src/luago/api"
-	"luago/go/ch06/src/luago/number"
+	. "luago/api"
+	"luago/number"
 	"math"
 )
 

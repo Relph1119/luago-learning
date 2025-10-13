@@ -1,12 +1,10 @@
 package main
 
-import (
-	"fmt"
-	"io/ioutil"
-	"luago/go/ch03/src/luago/binchunk"
-	"os"
-)
-import . "luago/go/ch03/src/luago/vm"
+import "fmt"
+import "io/ioutil"
+import "os"
+import "luago/binchunk"
+import . "luago/vm"
 
 func main() {
 	if len(os.Args) > 1 {

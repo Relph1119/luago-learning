@@ -2,28 +2,46 @@ package main
 
 import (
 	"fmt"
-	. "luago/go/ch06/src/luago/api"
-	"luago/go/ch06/src/luago/state"
+	"path/filepath"
 )
+import "os"
+import "luago/binchunk"
+import . "luago/api"
+import "luago/state"
+import . "luago/vm"
 
 func main() {
-	ls := state.New()
-	ls.PushInteger(1)
-	ls.PushString("2.0")
-	ls.PushString("3.0")
-	ls.PushNumber(4.0)
-	printStack(ls)
+	if len(os.Args) > 1 {
+		inputPath := os.Args[1]
+		absPath, err := filepath.Abs(inputPath)
+		data, err := os.ReadFile(absPath)
+		if err != nil {
+			panic(err)
+		}
 
-	ls.Arith(LUA_OPADD)
-	printStack(ls)
-	ls.Arith(LUA_OPBNOT)
-	printStack(ls)
-	ls.Len(2)
-	printStack(ls)
-	ls.Concat(3)
-	printStack(ls)
-	ls.PushBoolean(ls.Compare(1, 2, LUA_OPEQ))
-	printStack(ls)
+		proto := binchunk.Undump(data)
+		luaMain(proto)
+	}
+}
+
+func luaMain(proto *binchunk.Prototype) {
+	// 创建一个新的Lua状态机
+	nRegs := int(proto.MaxStackSize)
+	ls := state.New(nRegs+8, proto)
+	// 在栈里预留出寄存器空间
+	ls.SetTop(nRegs)
+	for {
+		pc := ls.PC()
+		inst := Instruction(ls.Fetch())
+		if inst.Opcode() != OP_RETURN {
+			inst.Execute(ls)
+
+			fmt.Printf("[%02d] %s ", pc+1, inst.OpName())
+			printStack(ls)
+		} else {
+			break
+		}
+	}
 }
 
 func printStack(ls LuaState) {

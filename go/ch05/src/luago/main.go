@@ -2,8 +2,8 @@ package main
 
 import (
 	"fmt"
-	. "luago/go/ch05/src/luago/api"
-	"luago/go/ch05/src/luago/state"
+	. "luago/api"
+	"luago/state"
 )
 
 func main() {
