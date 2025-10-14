@@ -1,8 +1,12 @@
 package state
 
 type luaStack struct {
-	slots []luaValue // 存放值
-	top   int        // 记录栈顶索引
+	slots   []luaValue // 存放值
+	top     int        // 记录栈顶索引
+	prev    *luaStack  // 前一个栈
+	closure *closure   // 指向闭包的指针
+	varargs []luaValue // 实现变长参数机制
+	pc      int
 }
 
 // 创建指定容量的栈
@@ -39,6 +43,32 @@ func (self *luaStack) pop() luaValue {
 	val := self.slots[self.top]
 	self.slots[self.top] = nil
 	return val
+}
+
+// 往栈顶推入多个值（多退少补）
+func (self *luaStack) pushN(vals []luaValue, n int) {
+	nVals := len(vals)
+	if n < 0 {
+		n = nVals
+	}
+
+	// 多退少补
+	for i := 0; i < n; i++ {
+		if i < nVals {
+			self.push(vals[i])
+		} else {
+			self.push(nil)
+		}
+	}
+}
+
+// 从栈顶中一次性弹出多个值
+func (self *luaStack) popN(n int) []luaValue {
+	vals := make([]luaValue, n)
+	for i := n - 1; i >= 0; i-- {
+		vals[i] = self.pop()
+	}
+	return vals
 }
 
 // 把索引转换成绝对索引（并没有考虑索引是否有效）

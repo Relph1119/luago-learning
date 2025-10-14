@@ -4,14 +4,12 @@ import (
 	"fmt"
 	"luago/binchunk"
 	"os"
-	"path/filepath"
 )
 
 func main() {
 	if len(os.Args) > 1 {
 		inputPath := os.Args[1]
-		absPath, err := filepath.Abs(inputPath)
-		data, err := os.ReadFile(absPath)
+		data, err := os.ReadFile(inputPath)
 		if err != nil {
 			panic(err)
 		}

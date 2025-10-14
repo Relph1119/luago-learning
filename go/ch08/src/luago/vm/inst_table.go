@@ -46,6 +46,12 @@ func setList(i Instruction, vm LuaVM) {
 		c = Instruction(vm.Fetch()).Ax()
 	}
 
+	bIsZero := b == 0
+	if bIsZero {
+		b = int(vm.ToInteger(-1)) - a - 1
+		vm.Pop(1)
+	}
+
 	vm.CheckStack(1)
 	// c操作数保存批次数，用批次数乘以批大小，算出数组起始索引
 	idx := int64(c * LFIELDS_PER_FLUSH)
@@ -53,5 +59,16 @@ func setList(i Instruction, vm LuaVM) {
 		idx++
 		vm.PushValue(a + j)
 		vm.SetI(a, idx)
+	}
+
+	if bIsZero {
+		for j := vm.RegisterCount() + 1; j <= vm.GetTop(); j++ {
+			idx++
+			vm.PushValue(j)
+			vm.SetI(a, idx)
+		}
+
+		// 让栈顶恢复初始状态
+		vm.SetTop(vm.RegisterCount())
 	}
 }
