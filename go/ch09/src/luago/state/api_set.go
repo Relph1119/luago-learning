@@ -1,5 +1,7 @@
 package state
 
+import . "luago/api"
+
 func (self *luaState) SetTable(idx int) {
 	t := self.stack.get(idx)
 	v := self.stack.pop()
@@ -26,4 +28,15 @@ func (self *luaState) setTable(t, k, v luaValue) {
 	}
 
 	panic("not a table!")
+}
+
+func (self *luaState) SetGlobal(name string) {
+	t := self.registry.get(LUA_RIDX_GLOBALS)
+	v := self.stack.pop()
+	self.setTable(t, name, v)
+}
+
+func (self *luaState) Register(name string, f GoFunction) {
+	self.PushGoFunction(f)
+	self.SetGlobal(name)
 }

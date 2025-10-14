@@ -1,5 +1,15 @@
 package api
 
+// 最小有效索引
+const LUA_MINSTACK = 20
+
+// 最大有效索引
+const LUAI_MAXSTACK = 1000000
+
+// 伪索引
+const LUA_REGISTRYINDEX = -LUAI_MAXSTACK - 1000
+const LUA_RIDX_GLOBALS int64 = 2
+
 const (
 	LUA_TNONE = iota - 1 // -1
 	LUA_TNIL

@@ -14,14 +14,14 @@ func New() *luaState {
 	}
 }
 
-func (s *luaState) popLuaStack() {
+func (self *luaState) popLuaStack() {
 	// 从链表头部删除一个节点即可
-	stack := s.stack
-	s.stack = stack.prev
+	stack := self.stack
+	self.stack = stack.prev
 	stack.prev = nil
 }
 
-func (s *luaState) pushLuaStack(stack *luaStack) {
-	stack.prev = s.stack
-	s.stack = stack
+func (self *luaState) pushLuaStack(stack *luaStack) {
+	stack.prev = self.stack
+	self.stack = stack
 }

@@ -55,7 +55,19 @@ type LuaState interface {
 	SetTable(idx int)
 	SetField(idx int, k string)
 	SetI(idx int, i int64)
-	/* load方法和call方法 (load and run Lua code) */
+	// load方法和call方法 (load and run Lua code)
 	Load(chunk []byte, chunkName, mode string) int
 	Call(nArgs, nResults int)
+	// Go函数相关方法
+	PushGoFunction(f GoFunction)
+	IsGoFunction(idx int) bool
+	ToGoFunction(idx int) GoFunction
+	// 全局环境
+	PushGlobalTable()
+	GetGlobal(name string) LuaType
+	SetGlobal(name string)
+	Register(name string, f GoFunction)
 }
+
+// Go函数类型
+type GoFunction func(LuaState) int

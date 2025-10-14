@@ -1,43 +1,71 @@
 package state
 
 import (
-	"fmt"
+	. "luago/api"
 	"luago/binchunk"
 	"luago/vm"
 )
 
 // mode 可以是 "b"（二进制模式）、"t"（文本模式）或 "bt"（默认模式）
-func (s *luaState) Load(chunk []byte, chunkName, mode string) int {
+func (self *luaState) Load(chunk []byte, chunkName, mode string) int {
 	// todo 暂时只支持二进制模式
 	proto := binchunk.Undump(chunk)
 	c := newLuaClosure(proto)
-	s.stack.push(c)
+	self.stack.push(c)
 	return 0
 }
 
-func (s *luaState) Call(nArgs, nResults int) {
-	val := s.stack.get(-(nArgs + 1))
+func (self *luaState) Call(nArgs, nResults int) {
+	val := self.stack.get(-(nArgs + 1))
 	// 判断是否是函数
 	if c, ok := val.(*closure); ok {
-		fmt.Printf("call %s<%d,%d>\n", c.proto.Source,
-			c.proto.LineDefined, c.proto.LastLineDefined)
-		s.callLuaClosure(nArgs, nResults, c)
+		// 判断是Lua闭包还是Go闭包
+		if c.proto != nil {
+			self.callLuaClosure(nArgs, nResults, c)
+		} else {
+			self.callGoClosure(nArgs, nResults, c)
+		}
 	} else {
 		panic("not function!")
 	}
 }
 
-func (s *luaState) callLuaClosure(nArgs, nResults int, c *closure) {
+func (self *luaState) callGoClosure(nArgs, nResults int, c *closure) {
+	// 创建调用帧
+	newStack := newLuaStack(nArgs+LUA_MINSTACK, self)
+	newStack.closure = c
+
+	// 把参数值从主调帧里弹出
+	if nArgs > 0 {
+		args := self.stack.popN(nArgs)
+		newStack.pushN(args, nArgs)
+	}
+	self.stack.pop()
+
+	// 推入被调帧
+	self.pushLuaStack(newStack)
+	r := c.goFunc(self)
+	self.popLuaStack()
+
+	// 把返回值推入主调帧
+	if nResults != 0 {
+		results := newStack.popN(r)
+		self.stack.check(len(results))
+		self.stack.pushN(results, nResults)
+	}
+}
+
+func (self *luaState) callLuaClosure(nArgs, nResults int, c *closure) {
 	nRegs := int(c.proto.MaxStackSize) // 寄存器数量
 	nParams := int(c.proto.NumParams)  // 固定参数数量
 	isVararg := c.proto.IsVararg == 1  // 是否是可变参数
 
 	// 创建一个新调用帧
-	newStack := newLuaStack(nRegs + 20)
+	newStack := newLuaStack(nRegs+LUA_MINSTACK, self)
 	newStack.closure = c
 
 	// 把函数和参数值一次性从栈顶弹出
-	funcAndArgs := s.stack.popN(nArgs + 1)
+	funcAndArgs := self.stack.popN(nArgs + 1)
 	newStack.pushN(funcAndArgs[1:], nParams)
 	newStack.top = nRegs
 	if nArgs > nParams && isVararg {
@@ -46,23 +74,23 @@ func (s *luaState) callLuaClosure(nArgs, nResults int, c *closure) {
 	}
 
 	// 将新调用帧推入调用栈顶，成为当前帧
-	s.pushLuaStack(newStack)
-	s.runLuaClosure()
-	s.popLuaStack()
+	self.pushLuaStack(newStack)
+	self.runLuaClosure()
+	self.popLuaStack()
 
 	// 被调函数运行完毕之后，返回值从新调用帧的栈顶弹出
 	if nResults != 0 {
 		results := newStack.popN(newStack.top - nRegs)
 		// 多退少补
-		s.stack.check(len(results))
-		s.stack.pushN(results, nResults)
+		self.stack.check(len(results))
+		self.stack.pushN(results, nResults)
 	}
 }
 
-func (s *luaState) runLuaClosure() {
+func (self *luaState) runLuaClosure() {
 	for {
-		inst := vm.Instruction(s.Fetch())
-		inst.Execute(s)
+		inst := vm.Instruction(self.Fetch())
+		inst.Execute(self)
 		if inst.Opcode() == vm.OP_RETURN {
 			break
 		}

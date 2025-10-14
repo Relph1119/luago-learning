@@ -1,5 +1,7 @@
 package state
 
+import . "luago/api"
+
 type luaStack struct {
 	slots   []luaValue // 存放值
 	top     int        // 记录栈顶索引
@@ -7,13 +9,15 @@ type luaStack struct {
 	closure *closure   // 指向闭包的指针
 	varargs []luaValue // 实现变长参数机制
 	pc      int
+	state   *luaState // 从luaStack里访问注册表
 }
 
 // 创建指定容量的栈
-func newLuaStack(size int) *luaStack {
+func newLuaStack(size int, state *luaState) *luaStack {
 	return &luaStack{
 		slots: make([]luaValue, size),
 		top:   0,
+		state: state,
 	}
 }
 
@@ -73,6 +77,9 @@ func (self *luaStack) popN(n int) []luaValue {
 
 // 把索引转换成绝对索引（并没有考虑索引是否有效）
 func (self *luaStack) absIndex(idx int) int {
+	if idx <= LUA_REGISTRYINDEX {
+		return idx
+	}
 	if idx >= 0 {
 		return idx
 	}
@@ -81,12 +88,20 @@ func (self *luaStack) absIndex(idx int) int {
 
 // 判断索引是否有效
 func (self *luaStack) isValid(idx int) bool {
+	if idx == LUA_REGISTRYINDEX {
+		return true
+	}
+
 	absIdx := self.absIndex(idx)
 	return absIdx > 0 && absIdx <= self.top
 }
 
 // 根据索引从栈取值
 func (self *luaStack) get(idx int) luaValue {
+	if idx == LUA_REGISTRYINDEX {
+		return self.state.registry
+	}
+
 	absIdx := self.absIndex(idx)
 	if absIdx > 0 && absIdx <= self.top {
 		return self.slots[absIdx-1]
@@ -96,6 +111,11 @@ func (self *luaStack) get(idx int) luaValue {
 
 // 根据索引往栈里存值
 func (self *luaStack) set(idx int, val luaValue) {
+	if idx == LUA_REGISTRYINDEX {
+		self.state.registry = val.(*luaTable)
+		return
+	}
+
 	absIdx := self.absIndex(idx)
 	if absIdx > 0 && absIdx <= self.top {
 		self.slots[absIdx-1] = val

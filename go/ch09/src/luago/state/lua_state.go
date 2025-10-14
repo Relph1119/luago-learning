@@ -1,7 +1,10 @@
 package state
 
+import . "luago/api"
+
 type luaState struct {
-	stack *luaStack
+	registry *luaTable // 注册表
+	stack    *luaStack
 }
 
 /**
@@ -9,19 +12,23 @@ type luaState struct {
  * @return *luaState
  */
 func New() *luaState {
-	return &luaState{
-		stack: newLuaStack(20),
-	}
+	registry := newLuaTable(0, 0)
+	// 预先放一个全局环境
+	registry.put(LUA_RIDX_GLOBALS, newLuaTable(0, 0))
+
+	ls := &luaState{registry: registry}
+	ls.pushLuaStack(newLuaStack(LUA_MINSTACK, ls))
+	return ls
 }
 
-func (s *luaState) popLuaStack() {
+func (self *luaState) popLuaStack() {
 	// 从链表头部删除一个节点即可
-	stack := s.stack
-	s.stack = stack.prev
+	stack := self.stack
+	self.stack = stack.prev
 	stack.prev = nil
 }
 
-func (s *luaState) pushLuaStack(stack *luaStack) {
-	stack.prev = s.stack
-	s.stack = stack
+func (self *luaState) pushLuaStack(stack *luaStack) {
+	stack.prev = self.stack
+	self.stack = stack
 }
