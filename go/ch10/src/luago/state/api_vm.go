@@ -41,7 +41,41 @@ func (self *luaState) LoadVararg(n int) {
 }
 
 func (self *luaState) LoadProto(idx int) {
-	proto := self.stack.closure.proto.Protos[idx]
-	closure := newLuaClosure(proto)
-	self.stack.push(closure)
+	stack := self.stack
+	subProto := stack.closure.proto.Protos[idx]
+	closure := newLuaClosure(subProto)
+	stack.push(closure)
+
+	for i, uvInfo := range subProto.Upvalues {
+		uvIdx := int(uvInfo.Idx)
+		if uvInfo.Instack == 1 {
+			// 如果捕获的是当前函数的局部变量
+			if stack.openuvs == nil {
+				stack.openuvs = map[int]*upvalue{}
+			}
+
+			if openuv, found := stack.openuvs[uvIdx]; found {
+				// 将处于开放状态的upvalue存放在所在的栈帧里
+				closure.upvals[i] = openuv
+			} else {
+				closure.upvals[i] = &upvalue{&stack.slots[uvIdx]}
+				stack.openuvs[uvIdx] = closure.upvals[i]
+			}
+		} else {
+			// 如果捕获的是更外围函数中的局部变量
+			closure.upvals[i] = stack.closure.upvals[uvIdx]
+		}
+	}
+}
+
+func (self *luaState) CloseUpvalues(a int) {
+	for i, openuv := range self.stack.openuvs {
+		if i >= a-1 {
+			// 从寄存器里复制出来
+			val := *openuv.val
+			// 更新upvalue
+			openuv.val = &val
+			delete(self.stack.openuvs, i)
+		}
+	}
 }

@@ -10,4 +10,5 @@ type LuaVM interface {
 	RegisterCount() int // 返回寄存器数量
 	LoadVararg(n int)   // 传递给当前Lua函数的变长参数推入栈顶（多退少补）
 	LoadProto(idx int)  // 把子函数的原型化实例为闭包推入栈顶
+	CloseUpvalues(a int)
 }

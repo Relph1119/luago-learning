@@ -67,7 +67,13 @@ type LuaState interface {
 	GetGlobal(name string) LuaType
 	SetGlobal(name string)
 	Register(name string, f GoFunction)
+	// Go闭包支持
+	PushGoClosure(f GoFunction, n int)
 }
 
 // Go函数类型
 type GoFunction func(LuaState) int
+
+func LuaUpvalueIndex(i int) int {
+	return LUA_REGISTRYINDEX - i
+}

@@ -10,6 +10,7 @@ type luaStack struct {
 	varargs []luaValue // 实现变长参数机制
 	pc      int
 	state   *luaState // 从luaStack里访问注册表
+	openuvs map[int]*upvalue
 }
 
 // 创建指定容量的栈
@@ -88,6 +89,13 @@ func (self *luaStack) absIndex(idx int) int {
 
 // 判断索引是否有效
 func (self *luaStack) isValid(idx int) bool {
+	if idx < LUA_REGISTRYINDEX { /* upvalues */
+		// 如果是伪索引，转换为真实索引
+		uvIdx := LUA_REGISTRYINDEX - idx - 1
+		c := self.closure
+		return c != nil && uvIdx < len(c.upvals)
+	}
+
 	if idx == LUA_REGISTRYINDEX {
 		return true
 	}
@@ -98,6 +106,16 @@ func (self *luaStack) isValid(idx int) bool {
 
 // 根据索引从栈取值
 func (self *luaStack) get(idx int) luaValue {
+	if idx < LUA_REGISTRYINDEX { /* upvalues */
+		uvIdx := LUA_REGISTRYINDEX - idx - 1
+		c := self.closure
+		// 如果伪索引无效，直接返回nil
+		if c == nil || uvIdx >= len(c.upvals) {
+			return nil
+		}
+		return *(c.upvals[uvIdx].val)
+	}
+
 	if idx == LUA_REGISTRYINDEX {
 		return self.state.registry
 	}
@@ -111,6 +129,15 @@ func (self *luaStack) get(idx int) luaValue {
 
 // 根据索引往栈里存值
 func (self *luaStack) set(idx int, val luaValue) {
+	if idx < LUA_REGISTRYINDEX { /* upvalues */
+		uvIdx := LUA_REGISTRYINDEX - idx - 1
+		c := self.closure
+		if c != nil && uvIdx < len(c.upvals) {
+			*(c.upvals[uvIdx].val) = val
+		}
+		return
+	}
+
 	if idx == LUA_REGISTRYINDEX {
 		self.state.registry = val.(*luaTable)
 		return
