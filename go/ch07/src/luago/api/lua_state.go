@@ -45,4 +45,14 @@ type LuaState interface {
 	Compare(idx1, idx2 int, op CompareOp) bool // 执行比较运算
 	Len(idx int)                               // 执行取长度运算
 	Concat(n int)                              // 执行字符串凭借运算
+	// get方法 (Lua -> stack)
+	NewTable()
+	CreateTable(nArr, nRec int)
+	GetTable(idx int) LuaType
+	GetField(idx int, k string) LuaType
+	GetI(idx int, i int64) LuaType
+	// set方法 (stack -> Lua)
+	SetTable(idx int)
+	SetField(idx int, k string)
+	SetI(idx int, i int64)
 }

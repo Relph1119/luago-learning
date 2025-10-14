@@ -14,12 +14,12 @@ func typeOf(val luaValue) LuaType {
 		return LUA_TNIL
 	case bool:
 		return LUA_TBOOLEAN
-	case int64:
-		return LUA_TNUMBER
-	case float64:
+	case int64, float64:
 		return LUA_TNUMBER
 	case string:
 		return LUA_TSTRING
+	case *luaTable:
+		return LUA_TTABLE
 	default:
 		panic("todo!")
 	}
