@@ -57,25 +57,26 @@ var (
 
 // 容纳整数和浮点数类型的运算
 type operator struct {
-	integerFunc func(int64, int64) int64
-	floatFunc   func(float64, float64) float64
+	metamethod  string                         // 元方法名
+	integerFunc func(int64, int64) int64       // 整数方法
+	floatFunc   func(float64, float64) float64 // 浮点数方法
 }
 
 var operators = []operator{
-	operator{iadd, fadd},
-	operator{isub, fsub},
-	operator{imul, fmul},
-	operator{imod, fmod},
-	operator{nil, pow},
-	operator{nil, div},
-	operator{iidiv, fidiv},
-	operator{band, nil},
-	operator{bor, nil},
-	operator{bxor, nil},
-	operator{shl, nil},
-	operator{shr, nil},
-	operator{iunm, funm},
-	operator{bnot, nil},
+	{"__add", iadd, fadd},
+	{"__sub", isub, fsub},
+	{"__mul", imul, fmul},
+	{"__mod", imod, fmod},
+	{"__pow", nil, pow},
+	{"__div", nil, div},
+	{"__idiv", iidiv, fidiv},
+	{"__band", band, nil},
+	{"__bor", bor, nil},
+	{"__bxor", bxor, nil},
+	{"__shl", shl, nil},
+	{"__shr", shr, nil},
+	{"__unm", iunm, funm},
+	{"__bnot", bnot, nil},
 }
 
 func (self *luaState) Arith(op ArithOp) {
@@ -90,9 +91,17 @@ func (self *luaState) Arith(op ArithOp) {
 	operator := operators[op]
 	if result := _arith(a, b, operator); result != nil {
 		self.stack.push(result)
-	} else {
-		panic("arithmetic error!")
+		return
 	}
+
+	// 执行算术元方法
+	mm := operator.metamethod
+	if result, ok := callMetamethod(a, b, mm, self); ok {
+		self.stack.push(result)
+		return
+	}
+
+	panic("arithmetic error!")
 }
 
 func _arith(a, b luaValue, op operator) luaValue {

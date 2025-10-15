@@ -69,6 +69,15 @@ type LuaState interface {
 	Register(name string, f GoFunction)
 	// Go闭包支持
 	PushGoClosure(f GoFunction, n int)
+	// 元编程支持
+	GetMetatable(idx int) bool
+	SetMetatable(idx int)
+	RawLen(idx int) uint
+	RawEqual(idx1, idx2 int) bool
+	RawGet(idx int) LuaType
+	RawSet(idx int)
+	RawGetI(idx int, i int64) LuaType
+	RawSetI(idx int, i int64)
 }
 
 // Go函数类型

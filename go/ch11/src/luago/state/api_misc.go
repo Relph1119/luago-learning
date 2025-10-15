@@ -5,6 +5,9 @@ func (self *luaState) Len(idx int) {
 
 	if s, ok := val.(string); ok {
 		self.stack.push(int64(len(s)))
+	} else if result, ok := callMetamethod(val, val, "__len", self); ok {
+		// 判断是否有__len元方法
+		self.stack.push(result)
 	} else if t, ok := val.(*luaTable); ok {
 		self.stack.push(int64(t.len()))
 	} else {
@@ -24,6 +27,13 @@ func (self *luaState) Concat(n int) {
 				self.stack.pop()
 				self.stack.pop()
 				self.stack.push(s1 + s2)
+				continue
+			}
+
+			b := self.stack.pop()
+			a := self.stack.pop()
+			if result, ok := callMetamethod(a, b, "__concat", self); ok {
+				self.stack.push(result)
 				continue
 			}
 

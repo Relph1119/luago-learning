@@ -14,9 +14,12 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
+
 		ls := state.New()
 		ls.Register("print", print)
-		ls.Load(data, inputPath, "b")
+		ls.Register("getmetatable", getMetatable)
+		ls.Register("setmetatable", setMetatable)
+		ls.Load(data, os.Args[1], "b")
 		ls.Call(0, 0)
 	}
 }
@@ -37,4 +40,16 @@ func print(ls LuaState) int {
 	}
 	fmt.Println()
 	return 0
+}
+
+func getMetatable(ls LuaState) int {
+	if !ls.GetMetatable(1) {
+		ls.PushNil()
+	}
+	return 1
+}
+
+func setMetatable(ls LuaState) int {
+	ls.SetMetatable(1)
+	return 1
 }

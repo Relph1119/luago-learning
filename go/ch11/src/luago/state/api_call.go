@@ -22,8 +22,20 @@ func (self *luaState) Load(chunk []byte, chunkName, mode string) int {
 
 func (self *luaState) Call(nArgs, nResults int) {
 	val := self.stack.get(-(nArgs + 1))
+
 	// 判断是否是函数
-	if c, ok := val.(*closure); ok {
+	c, ok := val.(*closure)
+	if !ok {
+		if mf := getMetafield(val, "__call", self); mf != nil {
+			if c, ok = mf.(*closure); ok {
+				self.stack.push(val)
+				self.Insert(-(nArgs + 2))
+				nArgs += 1
+			}
+		}
+	}
+
+	if ok {
 		// 判断是Lua闭包还是Go闭包
 		if c.proto != nil {
 			self.callLuaClosure(nArgs, nResults, c)

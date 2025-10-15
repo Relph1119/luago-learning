@@ -6,8 +6,9 @@ import (
 )
 
 type luaTable struct {
-	arr  []luaValue            // 存放数组部分
-	_map map[luaValue]luaValue // 存放哈希表部分
+	metatable *luaTable             // 元表
+	arr       []luaValue            // 存放数组部分
+	_map      map[luaValue]luaValue // 存放哈希表部分
 }
 
 func newLuaTable(nArr, nRec int) *luaTable {
@@ -109,4 +110,9 @@ func (self *luaTable) _expandArray() {
 
 func (self *luaTable) len() int {
 	return len(self.arr)
+}
+
+func (self *luaTable) hasMetafield(fieldName string) bool {
+	return self.metatable != nil &&
+		self.metatable.get(fieldName) != nil
 }
