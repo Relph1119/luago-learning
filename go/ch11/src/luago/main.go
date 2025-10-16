@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 	. "luago/api"
+	"luago/state"
 	"os"
 )
-import "luago/state"
 
 func main() {
 	if len(os.Args) > 1 {
