@@ -80,6 +80,9 @@ type LuaState interface {
 	RawSetI(idx int, i int64)
 	// 迭代器支持
 	Next(idx int) bool
+	// 异常处理支持
+	Error() int
+	PCall(nArgs, nResults, msgh int) int
 }
 
 // Go函数类型

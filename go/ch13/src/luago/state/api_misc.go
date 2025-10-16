@@ -56,3 +56,9 @@ func (self *luaState) Next(idx int) bool {
 	}
 	panic("table expected!")
 }
+
+func (self *luaState) Error() int {
+	// 从栈顶把错误对象弹出
+	err := self.stack.pop()
+	panic(err)
+}
