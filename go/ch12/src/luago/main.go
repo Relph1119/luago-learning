@@ -19,6 +19,9 @@ func main() {
 		ls.Register("print", print)
 		ls.Register("getmetatable", getMetatable)
 		ls.Register("setmetatable", setMetatable)
+		ls.Register("next", next)
+		ls.Register("pairs", pairs)
+		ls.Register("ipairs", iPairs)
 		ls.Load(data, os.Args[1], "b")
 		ls.Call(0, 0)
 	}
@@ -52,4 +55,38 @@ func getMetatable(ls LuaState) int {
 func setMetatable(ls LuaState) int {
 	ls.SetMetatable(1)
 	return 1
+}
+
+func next(ls LuaState) int {
+	ls.SetTop(2) // 如果参数2不存在则设置为nil
+	if ls.Next(1) {
+		return 2
+	} else {
+		ls.PushNil()
+		return 1
+	}
+}
+
+func pairs(ls LuaState) int {
+	ls.PushGoFunction(next) /* will return generator, */
+	ls.PushValue(1)         /* state, */
+	ls.PushNil()
+	return 3
+}
+
+func iPairs(ls LuaState) int {
+	ls.PushGoFunction(_iPairsAux) /* iteration function */
+	ls.PushValue(1)               /* state */
+	ls.PushInteger(0)             /* initial value */
+	return 3
+}
+
+func _iPairsAux(ls LuaState) int {
+	i := ls.ToInteger(2) + 1
+	ls.PushInteger(i)
+	if ls.GetI(1, i) == LUA_TNIL {
+		return 1
+	} else {
+		return 2
+	}
 }

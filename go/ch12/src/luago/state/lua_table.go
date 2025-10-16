@@ -9,6 +9,9 @@ type luaTable struct {
 	metatable *luaTable             // 元表
 	arr       []luaValue            // 存放数组部分
 	_map      map[luaValue]luaValue // 存放哈希表部分
+	keys      map[luaValue]luaValue // 由于map不保证遍历顺序，把所有键都存到一个map中
+	lastKey   luaValue
+	changed   bool
 }
 
 func newLuaTable(nArr, nRec int) *luaTable {
@@ -115,4 +118,37 @@ func (self *luaTable) len() int {
 func (self *luaTable) hasMetafield(fieldName string) bool {
 	return self.metatable != nil &&
 		self.metatable.get(fieldName) != nil
+}
+
+// 为API方法Next()设计
+func (self *luaTable) nextKey(key luaValue) luaValue {
+	if self.keys == nil || (key == nil && self.changed) {
+		self.initKeys()
+		self.changed = false
+	}
+
+	nextKey := self.keys[key]
+	if nextKey == nil && key != nil && key != self.lastKey {
+		panic("invalid key to 'next'")
+	}
+
+	return nextKey
+}
+
+func (self *luaTable) initKeys() {
+	self.keys = make(map[luaValue]luaValue)
+	var key luaValue = nil
+	for i, v := range self.arr {
+		if v != nil {
+			self.keys[key] = int64(i + 1)
+			key = int64(i + 1)
+		}
+	}
+	for k, v := range self._map {
+		if v != nil {
+			self.keys[key] = k
+			key = k
+		}
+	}
+	self.lastKey = key
 }
