@@ -3,13 +3,21 @@ package state
 import (
 	. "luago/api"
 	"luago/binchunk"
+	"luago/compiler"
 	"luago/vm"
 )
 
 // mode 可以是 "b"（二进制模式）、"t"（文本模式）或 "bt"（默认模式）
 func (self *luaState) Load(chunk []byte, chunkName, mode string) int {
-	// todo 暂时只支持二进制模式
-	proto := binchunk.Undump(chunk)
+	var proto *binchunk.Prototype
+	if binchunk.IsBinaryChunk(chunk) {
+		// 加载二进制Lua字节码
+		proto = binchunk.Undump(chunk)
+	} else {
+		// 加载编译Lua源代码
+		proto = compiler.Compile(string(chunk), chunkName)
+	}
+
 	c := newLuaClosure(proto)
 	self.stack.push(c)
 	if len(proto.Upvalues) > 0 {
