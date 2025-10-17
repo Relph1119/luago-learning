@@ -4,7 +4,7 @@ type LuaType = int
 type ArithOp = int
 type CompareOp = int
 
-type LuaState interface {
+type BasicAPI interface {
 	// 基础栈操作
 	GetTop() int
 	AbsIndex(idx int) int
@@ -83,6 +83,13 @@ type LuaState interface {
 	// 异常处理支持
 	Error() int
 	PCall(nArgs, nResults, msgh int) int
+	ToPointer(idx int) interface{}
+	StringToNumber(s string) bool
+}
+
+type LuaState interface {
+	BasicAPI
+	AuxLib
 }
 
 // Go函数类型
