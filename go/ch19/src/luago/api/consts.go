@@ -58,3 +58,8 @@ const (
 	LUA_ERRERR
 	LUA_ERRFILE
 )
+
+const (
+	LUA_MAXINTEGER = 1<<63 - 1
+	LUA_MININTEGER = -1 << 63
+)

@@ -85,6 +85,7 @@ type BasicAPI interface {
 	PCall(nArgs, nResults, msgh int) int
 	ToPointer(idx int) interface{}
 	StringToNumber(s string) bool
+	IsFunction(idx int) bool
 }
 
 type LuaState interface {
